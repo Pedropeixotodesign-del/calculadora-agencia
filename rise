@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora Financeira — Agência</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f0f0f;color:#e8e8e8;padding:2rem;min-height:100vh}
+.wrap{max-width:960px;margin:0 auto}
+h1{font-size:20px;font-weight:500;color:#fff;margin-bottom:1.75rem;display:flex;align-items:center;gap:10px}
+h1 span{font-size:13px;font-weight:400;color:#666;background:#1a1a1a;border:1px solid #2a2a2a;padding:3px 10px;border-radius:20px}
+.section-title{font-size:11px;font-weight:500;color:#666;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.6rem}
+.card{background:#161616;border:1px solid #252525;border-radius:12px;padding:1.25rem;margin-bottom:1rem}
+.metric-card{background:#161616;border:1px solid #252525;border-radius:10px;padding:.9rem;text-align:center}
+.metric-label{font-size:11px;color:#666;margin-bottom:.3rem}
+.metric-val{font-size:20px;font-weight:500;color:#e8e8e8}
+.metric-sub{font-size:11px;color:#555;margin-top:.2rem}
+.green{color:#1D9E75!important}.red{color:#e05252!important}.blue{color:#4a9eff!important}.amber{color:#d4900a!important}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:1rem}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1rem}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl thead th{font-size:11px;font-weight:500;color:#555;text-align:right;padding:0 6px 10px;white-space:nowrap}
+.tbl thead th:first-child,.tbl thead th:nth-child(2){text-align:left}
+.tbl tbody tr{border-bottom:1px solid #1e1e1e}
+.tbl tbody tr:last-child{border-bottom:none}
+.tbl tbody td{padding:7px 6px;vertical-align:middle}
+.tbl tbody td:not(:first-child):not(:nth-child(2)){text-align:right}
+input.iname{background:transparent;border:none;outline:none;font-size:13px;color:#e8e8e8;font-family:inherit;width:100%;min-width:80px}
+input.iname:focus{color:#fff}
+input.ival{background:transparent;border:none;border-bottom:1px dashed #333;outline:none;font-size:13px;font-weight:500;color:#e8e8e8;font-family:inherit;width:85px;text-align:right;padding:1px 3px}
+input.ival:focus{border-bottom-color:#4a9eff}
+input[type=number]::-webkit-inner-spin-button{opacity:0}
+.cb{width:16px;height:16px;cursor:pointer;accent-color:#1D9E75;flex-shrink:0}
+.btn-rm{background:none;border:none;cursor:pointer;color:#444;font-size:15px;padding:2px 3px;border-radius:3px;line-height:1;transition:color .15s}
+.btn-rm:hover{color:#e05252}
+.add-btn{display:flex;align-items:center;gap:5px;font-size:12px;color:#555;background:none;border:none;cursor:pointer;margin-top:.7rem;padding:3px 0;transition:color .15s}
+.add-btn:hover{color:#e8e8e8}
+.tfoot-row td{padding:10px 6px 0;font-weight:500;font-size:13px;border-top:1px solid #252525}
+.strike{text-decoration:line-through;color:#444!important}
+.real-val{color:#1D9E75;font-weight:500}
+.dist-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #1e1e1e}
+.dist-row:last-child{border-bottom:none}
+.dist-label{flex:1;font-size:13px;color:#e8e8e8}
+.dist-pct{width:55px;font-size:12px;background:transparent;border:none;border-bottom:1px dashed #333;outline:none;text-align:center;font-family:inherit;color:#e8e8e8;padding:1px 3px}
+.dist-pct:focus{border-bottom-color:#4a9eff}
+.dist-amount{width:110px;font-size:13px;font-weight:500;color:#e8e8e8;text-align:right}
+.sep{height:1px;background:#1e1e1e;margin:1.5rem 0}
+.chart-wrap{position:relative;height:180px;margin-top:.6rem}
+.footer{font-size:11px;color:#444;margin-top:1.5rem;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>💰 Calculadora Financeira <span id="mes-label">Maio 2026</span></h1>
+
+<div class="grid2">
+<div>
+  <p class="section-title">Entradas — Clientes</p>
+  <div class="card">
+    <table class="tbl">
+      <thead><tr><th style="width:22px"></th><th>Cliente</th><th>Planejado</th><th>Recebido</th><th></th></tr></thead>
+      <tbody id="clients-body"></tbody>
+      <tfoot><tr class="tfoot-row">
+        <td colspan="2">Totais</td>
+        <td><span style="color:#555" id="e-plan-total">R$ 0</span></td>
+        <td><span class="real-val" id="e-real-total">R$ 0</span></td>
+        <td></td>
+      </tr></tfoot>
+    </table>
+    <button class="add-btn" onclick="addClient()"><i class="ti ti-plus"></i> Adicionar cliente</button>
+  </div>
+</div>
+<div>
+  <p class="section-title">Saídas — Despesas</p>
+  <div class="card">
+    <table class="tbl">
+      <thead><tr><th style="width:22px"></th><th>Despesa</th><th>Planejado</th><th>Pago</th><th></th></tr></thead>
+      <tbody id="expenses-body"></tbody>
+      <tfoot><tr class="tfoot-row">
+        <td colspan="2">Totais</td>
+        <td><span style="color:#555" id="d-plan-total">R$ 0</span></td>
+        <td><span style="color:#e05252;font-weight:500" id="d-real-total">R$ 0</span></td>
+        <td></td>
+      </tr></tfoot>
+    </table>
+    <button class="add-btn" onclick="addExpense()"><i class="ti ti-plus"></i> Adicionar despesa</button>
+  </div>
+</div>
+</div>
+
+<div class="sep"></div>
+<p class="section-title">Indicadores do mês</p>
+<div class="grid4">
+  <div class="metric-card"><div class="metric-label">Receita planejada</div><div class="metric-val amber" id="kpi-rec-plan">R$ 0</div><div class="metric-sub" id="kpi-rec-real-sub">Real: R$ 0</div></div>
+  <div class="metric-card"><div class="metric-label">Despesas planejadas</div><div class="metric-val red" id="kpi-desp-plan">R$ 0</div><div class="metric-sub" id="kpi-desp-real-sub">Pago: R$ 0</div></div>
+  <div class="metric-card"><div class="metric-label">Lucro líquido real</div><div class="metric-val green" id="kpi-lucro">R$ 0</div><div class="metric-sub" id="kpi-margem-sub">Margem: 0%</div></div>
+  <div class="metric-card"><div class="metric-label">A receber ainda</div><div class="metric-val blue" id="kpi-pendente">R$ 0</div><div class="metric-sub" id="kpi-clientes-sub">0 pendentes</div></div>
+</div>
+
+<div class="sep"></div>
+<p class="section-title">Distribuição do lucro real</p>
+<div class="card">
+  <div class="dist-row">
+    <span class="dist-label"><i class="ti ti-user-circle" style="font-size:14px;vertical-align:-2px;margin-right:6px"></i>Pró-labore</span>
+    <input class="dist-pct" id="pct-prolabore" type="number" min="0" max="100" value="30" oninput="recalc()">
+    <span style="font-size:12px;color:#555">%</span>
+    <span class="dist-amount" id="val-prolabore">R$ 0,00</span>
+  </div>
+  <div class="dist-row">
+    <span class="dist-label"><i class="ti ti-building-bank" style="font-size:14px;vertical-align:-2px;margin-right:6px"></i>Caixa da empresa</span>
+    <input class="dist-pct" id="pct-caixa" type="number" min="0" max="100" value="40" oninput="recalc()">
+    <span style="font-size:12px;color:#555">%</span>
+    <span class="dist-amount" id="val-caixa">R$ 0,00</span>
+  </div>
+  <div class="dist-row">
+    <span class="dist-label"><i class="ti ti-chart-pie" style="font-size:14px;vertical-align:-2px;margin-right:6px"></i>Distribuição de lucro</span>
+    <input class="dist-pct" id="pct-dist" type="number" min="0" max="100" value="30" oninput="recalc()">
+    <span style="font-size:12px;color:#555">%</span>
+    <span class="dist-amount" id="val-dist">R$ 0,00</span>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:.6rem 0 0;border-top:1px solid #252525;margin-top:.4rem;font-size:13px;font-weight:500">
+    <span style="color:#666">Total alocado</span>
+    <span style="display:flex;align-items:center;gap:8px">
+      <span id="pct-total-dist" style="color:#555;font-size:12px">100%</span>
+      <span id="aviso-dist" style="font-size:11px;color:#e05252;display:none">⚠ Soma ≠ 100%</span>
+    </span>
+  </div>
+</div>
+
+<div class="sep"></div>
+<p class="section-title">Visão geral</p>
+<div class="grid2">
+  <div class="card">
+    <p style="font-size:12px;color:#555;margin-bottom:.4rem">Planejado vs Realizado</p>
+    <div id="legend1" style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:6px;font-size:11px;color:#555"></div>
+    <div class="chart-wrap"><canvas id="chart1" role="img" aria-label="Gráfico comparando valores planejados e realizados"></canvas></div>
+  </div>
+  <div class="card">
+    <p style="font-size:12px;color:#555;margin-bottom:.4rem">Distribuição do lucro</p>
+    <div class="chart-wrap"><canvas id="chart2" role="img" aria-label="Distribuição do lucro em pizza"></canvas></div>
+  </div>
+</div>
+
+<p class="footer">✏️ Todos os campos são editáveis. Marque o checkbox ao confirmar pagamento. Os dados são salvos automaticamente no navegador.</p>
+</div>
+
+<script>
+const STORAGE_KEY='agencia_calc_v1';
+
+let clients=[
+  {name:'Master Fire',plan:1650,paid:true},
+  {name:'Semeando Vida',plan:300,paid:false},
+  {name:'Multi Medic',plan:720,paid:false},
+  {name:'IMW Orange County',plan:765,paid:true},
+  {name:'Primeira Região',plan:1000,paid:false},
+  {name:'Ermelino',plan:600,paid:false},
+  {name:'IMW Teresópolis',plan:200,paid:false}
+];
+let expenses=[
+  {name:'DAS Amanda',plan:86.05,paid:false},
+  {name:'Pagamento Amanda',plan:2624,paid:false,real:1465},
+  {name:'Pagamento Carlos Designer',plan:2400,paid:false},
+  {name:'Contadora',plan:125,paid:false}
+];
+let c1=null,c2=null;
+
+function loadData(){
+  try{
+    const d=localStorage.getItem(STORAGE_KEY);
+    if(d){const p=JSON.parse(d);clients=p.clients||clients;expenses=p.expenses||expenses;}
+  }catch(e){}
+}
+function saveData(){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify({clients,expenses}));}catch(e){}
+}
+
+function fmt(v){return'R$ '+Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function fmtS(v){return'R$ '+(Math.round(v)).toLocaleString('pt-BR')}
+
+function renderClients(){
+  const tb=document.getElementById('clients-body');tb.innerHTML='';
+  clients.forEach((c,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><input type="checkbox" class="cb" ${c.paid?'checked':''} onchange="clients[${i}].paid=this.checked;saveData();recalc()"></td>
+    <td><input class="iname${c.paid?' strike':''}" value="${c.name}" oninput="clients[${i}].name=this.value;saveData()"></td>
+    <td><input class="ival" type="number" value="${c.plan}" oninput="clients[${i}].plan=parseFloat(this.value)||0;saveData();recalc()"></td>
+    <td><span class="real-val">${c.paid?fmt(c.plan):'—'}</span></td>
+    <td><button class="btn-rm" onclick="clients.splice(${i},1);saveData();renderClients();recalc()"><i class="ti ti-x"></i></button></td>`;
+    tb.appendChild(tr);
+  });
+}
+function renderExpenses(){
+  const tb=document.getElementById('expenses-body');tb.innerHTML='';
+  expenses.forEach((e,i)=>{
+    const rv=e.real!==undefined?e.real:(e.paid?e.plan:null);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><input type="checkbox" class="cb" ${e.paid?'checked':''} onchange="expenses[${i}].paid=this.checked;if(this.checked&&expenses[${i}].real===undefined)expenses[${i}].real=expenses[${i}].plan;saveData();recalc()"></td>
+    <td><input class="iname${e.paid?' strike':''}" value="${e.name}" oninput="expenses[${i}].name=this.value;saveData()"></td>
+    <td><input class="ival" type="number" value="${e.plan}" oninput="expenses[${i}].plan=parseFloat(this.value)||0;saveData();recalc()"></td>
+    <td><input class="ival" type="number" value="${rv!==null?rv:''}" placeholder="—" oninput="expenses[${i}].real=parseFloat(this.value)||0;saveData();recalc()" style="color:#e05252"></td>
+    <td><button class="btn-rm" onclick="expenses.splice(${i},1);saveData();renderExpenses();recalc()"><i class="ti ti-x"></i></button></td>`;
+    tb.appendChild(tr);
+  });
+}
+function addClient(){clients.push({name:'Novo cliente',plan:0,paid:false});saveData();renderClients();recalc()}
+function addExpense(){expenses.push({name:'Nova despesa',plan:0,paid:false});saveData();renderExpenses();recalc()}
+
+function recalc(){
+  const ePlan=clients.reduce((s,c)=>s+c.plan,0);
+  const eReal=clients.filter(c=>c.paid).reduce((s,c)=>s+c.plan,0);
+  const ePend=clients.filter(c=>!c.paid).reduce((s,c)=>s+c.plan,0);
+  const dPlan=expenses.reduce((s,e)=>s+e.plan,0);
+  const dReal=expenses.reduce((s,e)=>s+(e.real!==undefined?e.real:(e.paid?e.plan:0)),0);
+  const lucro=eReal-dReal;
+  const margem=eReal>0?(lucro/eReal*100):0;
+
+  document.getElementById('e-plan-total').textContent=fmtS(ePlan);
+  document.getElementById('e-real-total').textContent=fmtS(eReal);
+  document.getElementById('d-plan-total').textContent=fmtS(dPlan);
+  document.getElementById('d-real-total').textContent=fmtS(dReal);
+  document.getElementById('kpi-rec-plan').textContent=fmtS(ePlan);
+  document.getElementById('kpi-rec-real-sub').textContent='Real: '+fmtS(eReal);
+  document.getElementById('kpi-desp-plan').textContent=fmtS(dPlan);
+  document.getElementById('kpi-desp-real-sub').textContent='Pago: '+fmtS(dReal);
+  const lEl=document.getElementById('kpi-lucro');
+  lEl.textContent=fmtS(lucro);lEl.className='metric-val '+(lucro>=0?'green':'red');
+  document.getElementById('kpi-margem-sub').textContent='Margem: '+margem.toFixed(1)+'%';
+  document.getElementById('kpi-pendente').textContent=fmtS(ePend);
+  document.getElementById('kpi-clientes-sub').textContent=clients.filter(c=>!c.paid).length+' pendente(s)';
+
+  const p1=parseFloat(document.getElementById('pct-prolabore').value)||0;
+  const p2=parseFloat(document.getElementById('pct-caixa').value)||0;
+  const p3=parseFloat(document.getElementById('pct-dist').value)||0;
+  const tot=p1+p2+p3;
+  document.getElementById('pct-total-dist').textContent=tot.toFixed(0)+'%';
+  document.getElementById('aviso-dist').style.display=Math.abs(tot-100)>0.5?'inline':'none';
+  const lPos=Math.max(0,lucro);
+  document.getElementById('val-prolabore').textContent=fmt(lPos*p1/100);
+  document.getElementById('val-caixa').textContent=fmt(lPos*p2/100);
+  document.getElementById('val-dist').textContent=fmt(lPos*p3/100);
+
+  if(c1)c1.destroy();if(c2)c2.destroy();
+  document.getElementById('legend1').innerHTML=
+    `<span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#d4900a"></span>Planejado</span>`+
+    `<span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#1D9E75"></span>Realizado</span>`;
+  c1=new Chart(document.getElementById('chart1'),{
+    type:'bar',
+    data:{labels:['Receita','Despesas'],datasets:[
+      {label:'Planejado',data:[ePlan,dPlan],backgroundColor:'#d4900a',borderRadius:5,borderSkipped:false},
+      {label:'Realizado',data:[eReal,dReal],backgroundColor:'#1D9E75',borderRadius:5,borderSkipped:false}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+fmt(ctx.raw)}}},scales:{x:{grid:{display:false},ticks:{color:'#555'}},y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#555',callback:v=>'R$'+Math.round(v).toLocaleString('pt-BR')}}}}
+  });
+  c2=new Chart(document.getElementById('chart2'),{
+    type:'doughnut',
+    data:{labels:['Pró-labore','Caixa','Distribuição'],datasets:[{data:[lPos*p1/100,lPos*p2/100,lPos*p3/100],backgroundColor:['#1D9E75','#4a9eff','#d4900a'],borderWidth:2,borderColor:'#161616'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'bottom',labels:{color:'#666',boxWidth:10,padding:10,font:{size:11}}}}}
+  });
+}
+
+loadData();renderClients();renderExpenses();recalc();
+</script>
+</body>
+</html>
